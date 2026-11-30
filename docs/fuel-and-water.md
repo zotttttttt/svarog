@@ -44,6 +44,14 @@ lists each meal's ingredients with estimated grams, and then sends that list
 through the same text parser described above, so you review the result before
 anything is saved.
 
+Each meal is logged at the time its photo was taken, read from the photo's
+own metadata (EXIF), unless your note gives a time for it. Photos older than a
+week or dated in the future fall back to the note or the current time. Photos
+taken more than 5 minutes apart are separate meals, so a day of photos becomes a
+day of meals; your note's lines are matched to the photos they describe, and a
+photo the note does not mention is logged from the photo alone. The capture
+time is read locally and only that time is sent with the photo.
+
 - Press `Ctrl+V` in the meal box to attach a copied image, or image files
   copied in Finder or a Linux file manager. On Linux it needs `wl-paste`
   (Wayland) or `xclip` (X11).
