@@ -832,8 +832,134 @@ fn resolve_timeline_at(
     Ok((events, inferred_yesterday))
 }
 
+/// The least energy per 100 g a food of each kind can have. Far below it, the model returned
+/// per-100 g values as the total (800 ml of kefir came back as 48 kcal).
+const DENSITY_FLOORS: [(&[&str], f64); 4] = [
+    (
+        &[
+            "nut",
+            "nuts",
+            "almond",
+            "almonds",
+            "walnut",
+            "walnuts",
+            "cashew",
+            "cashews",
+            "peanut",
+            "peanuts",
+            "seed",
+            "seeds",
+            "chocolate",
+            "butter",
+            "oil",
+        ],
+        250.0,
+    ),
+    (
+        &[
+            "chicken", "beef", "pork", "turkey", "lamb", "salmon", "tuna", "fish", "steak", "egg",
+            "eggs", "sausage", "ham", "bacon",
+        ],
+        60.0,
+    ),
+    (
+        &[
+            "bread",
+            "toast",
+            "pasta",
+            "rice",
+            "risoni",
+            "noodles",
+            "oats",
+            "oatmeal",
+            "porridge",
+            "potato",
+            "potatoes",
+            "pelmeni",
+            "dumplings",
+        ],
+        50.0,
+    ),
+    (
+        &[
+            "milk", "kefir", "yogurt", "yoghurt", "cottage", "cheese", "cream", "skyr", "quark",
+        ],
+        25.0,
+    ),
+];
+const DILUTED_FOODS: [&str; 13] = [
+    "soup",
+    "stew",
+    "broth",
+    "juice",
+    "drink",
+    "smoothie",
+    "shake",
+    "latte",
+    "tea",
+    "coffee",
+    "water",
+    "espresso",
+    "americano",
+];
+
+fn grams_of(item: &FuelItem) -> Option<f64> {
+    let quantity = item.quantity?;
+    match item.unit.as_deref()?.trim().to_lowercase().as_str() {
+        "g" | "gram" | "grams" | "ml" | "milliliter" | "milliliters" | "millilitre"
+        | "millilitres" => Some(quantity),
+        "kg" | "l" | "liter" | "liters" | "litre" | "litres" => Some(quantity * 1000.0),
+        _ => None,
+    }
+}
+
+/// Scales an item whose stated weight puts it far below the least energy its kind of food can
+/// have: the values were per 100 g. Returns whether it was scaled.
+fn fix_per_100g_totals(item: &mut FuelItem) -> bool {
+    let Some(grams) = grams_of(item).filter(|g| *g >= 150.0) else {
+        return false;
+    };
+    let name = item.name.to_lowercase();
+    let words: Vec<&str> = name
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+        .collect();
+    if words.iter().any(|w| DILUTED_FOODS.contains(w)) || item.nutrition.calories <= 0.0 {
+        return false;
+    }
+    let Some(floor) = DENSITY_FLOORS
+        .iter()
+        .find(|(kind, _)| words.iter().any(|w| kind.contains(w)))
+        .map(|(_, floor)| *floor)
+    else {
+        return false;
+    };
+    if item.nutrition.calories / grams * 100.0 >= floor {
+        return false;
+    }
+    let factor = grams / 100.0;
+    let n = &mut item.nutrition;
+    for value in [
+        &mut n.calories,
+        &mut n.protein_g,
+        &mut n.carbohydrates_g,
+        &mut n.fat_g,
+        &mut n.fiber_g,
+        &mut n.sugar_g,
+        &mut n.sodium_mg,
+        &mut n.potassium_mg,
+    ] {
+        *value *= factor;
+    }
+    item.assumptions.push(format!(
+        "Nutrition was given per 100 g; scaled to {grams:.0} g."
+    ));
+    true
+}
+
 fn normalize_model_nutrition(parsed: &mut FuelParseResult) {
     for item in &mut parsed.items {
+        fix_per_100g_totals(item);
         let sugar_carb_gap = item.nutrition.sugar_g - item.nutrition.carbohydrates_g;
         if sugar_carb_gap > 0.0 && sugar_carb_gap <= MAX_SUGAR_CARB_ROUNDING_GAP_G {
             item.nutrition.sugar_g = item.nutrition.carbohydrates_g;
@@ -1407,6 +1533,7 @@ mod tests {
         let command = root.path().join("fake-codex.sh");
         let log = root.path().join("prompts.log");
         let script = r#"#!/bin/sh
+pwd -P > "__LOG__.cwd"
 images=0
 prompt=""
 while [ "$#" -gt 0 ]; do
@@ -1453,7 +1580,12 @@ fi
         )
         .unwrap();
 
-        assert_eq!(fs::read_to_string(log).unwrap(), "images 2\ntext ok\n");
+        assert_eq!(fs::read_to_string(&log).unwrap(), "images 2\ntext ok\n");
+        // Codex runs in a neutral folder, so the launch folder's AGENTS.md or project files
+        // never reach the meal parser.
+        let cwd = fs::read_to_string(format!("{}.cwd", log.display())).unwrap();
+        let neutral = std::env::temp_dir().canonicalize().unwrap();
+        assert_eq!(Path::new(cwd.trim()), neutral);
         assert_eq!(outcome.events.len(), 1);
         assert_eq!(outcome.events[0].parsed.items[0].name, "Omelette");
         assert_eq!(outcome.model, FUEL_MODEL);
@@ -1868,5 +2000,44 @@ mod photo_time_tests {
                 .as_deref(),
             Some("2026-11-28 12:30")
         );
+    }
+}
+
+#[cfg(test)]
+mod per_100g_tests {
+    use super::*;
+
+    fn item(name: &str, quantity: f64, unit: &str, calories: f64, protein: f64) -> FuelItem {
+        FuelItem {
+            name: name.into(),
+            quantity: Some(quantity),
+            unit: Some(unit.into()),
+            nutrition: NutritionTotals {
+                calories,
+                protein_g: protein,
+                ..NutritionTotals::default()
+            },
+            assumptions: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn per_100g_values_are_scaled_to_the_stated_weight() {
+        let mut kefir = item("Kefir 2%", 800.0, "ml", 48.0, 3.3);
+        assert!(fix_per_100g_totals(&mut kefir));
+        assert_eq!(kefir.nutrition.calories.round(), 384.0);
+        assert!((kefir.nutrition.protein_g - 26.4).abs() < 0.01);
+        assert_eq!(kefir.assumptions.len(), 1);
+    }
+
+    #[test]
+    fn plausible_and_diluted_items_are_left_alone() {
+        let mut kefir = item("Kefir 2%", 800.0, "ml", 408.0, 27.0);
+        let mut soup = item("Chicken noodle soup", 400.0, "g", 120.0, 8.0);
+        let mut coffee = item("Coffee with milk", 250.0, "ml", 20.0, 1.0);
+        let mut small = item("Cheese", 30.0, "g", 5.0, 1.0);
+        for food in [&mut kefir, &mut soup, &mut coffee, &mut small] {
+            assert!(!fix_per_100g_totals(food), "{}", food.name);
+        }
     }
 }
