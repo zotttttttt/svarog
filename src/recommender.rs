@@ -1263,6 +1263,7 @@ where
     }
 }
 
+// fuel-eval: begin (meal parsing calls; changes here run the paid fuel evals in CI)
 pub(crate) fn call_codex_json_for_model<T>(
     store: &Store,
     config: &Config,
@@ -1418,6 +1419,7 @@ where
         thread::sleep(Duration::from_millis(50));
     }
 }
+// fuel-eval: end
 
 fn kill_and_reap(child: &mut std::process::Child) {
     let process_group = -(child.id() as i32);
@@ -1566,6 +1568,7 @@ where
     parse_llm_json(&text)
 }
 
+// fuel-eval: begin (meal parsing calls; changes here run the paid fuel evals in CI)
 pub(crate) fn call_openai_json_cancellable<T>(
     store: &Store,
     config: &Config,
@@ -1644,6 +1647,7 @@ async fn wait_for_cancellation(cancel: Arc<AtomicBool>) {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
 }
+// fuel-eval: end
 
 fn openai_api_error_message(status: reqwest::StatusCode, body: &str) -> String {
     let error = serde_json::from_str::<serde_json::Value>(body).ok();
