@@ -10,6 +10,11 @@ permissions:
   pull-requests: write
   statuses: write
 
+# Opening a PR with a label fires "opened" and "labeled" at once; run them one after the other.
+concurrency:
+  group: release-metadata-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   semver:
     name: SemVer label and title
@@ -86,12 +91,25 @@ jobs:
               context.payload.action === "labeled" && eventLabel && labels[eventLabel]
                 ? eventLabel
                 : null;
-            const currentLabels = pr.labels.map(({ name }) => name).filter((name) => labels[name]);
+            // The event's label list can be stale when several events fire together; read the
+            // labels the PR has now.
+            const { data: liveLabels } = await github.rest.issues.listLabelsOnIssue({
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const currentLabels = liveLabels.map(({ name }) => name).filter((name) => labels[name]);
             let selected = selectedEventLabel ?? currentLabels[0] ?? "semver:patch";
 
             for (const name of currentLabels) {
               if (name !== selected) {
-                await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
+                } catch (error) {
+                  // Already removed by another run.
+                  if (error.status !== 404) throw error;
+                }
               }
             }
             if (!currentLabels.includes(selected)) {
