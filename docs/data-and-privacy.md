@@ -63,6 +63,11 @@ cooldown state. Exercise instructions and reference images stay local. Remote
 recommenders receive only compact catalog metadata, and every response is
 validated locally.
 
+Saved food rules ("the coffee is always with 80 ml of milk") are stored locally
+in the Svarog database and their text is sent with each meal you submit; past
+meals are never sent. `svarog fuel-rules list` shows them and
+`svarog fuel-rules remove <name>` deletes one.
+
 Meal photos you attach in Add fuel are sent to the selected Codex or OpenAI
 backend only when you submit that meal. Svarog stores only the generated text
 description; clipboard captures are kept in temporary files that are deleted

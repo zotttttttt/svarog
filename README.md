@@ -168,6 +168,26 @@ meal parsing requires the Codex or OpenAI recommender, while water stays local.
 </p>
 <p align="center"><sub>Workouts, fuel, hydration, weight trend, and recommender usage stay easy to inspect.</sub></p>
 
+### Log a whole day of food in one message
+
+Fuel understands food the way people actually describe it:
+
+- **A day at once.** Paste "breakfast: 2 eggs, lunch: rice and chicken, dinner: salmon" and each meal gets its
+  own time (breakfast 08:00, lunch 13:00, dinner 19:00) instead of landing on "now". "2 coffees at 9 and 14"
+  becomes two coffees.
+- **Photos keep their time.** Drop in a day's food photos and each meal is logged at the moment its photo was
+  taken, read from the photo itself. A note like "pelmeni, then cottage cheese with kefir" is matched to the
+  photos it describes.
+- **Your habits, remembered.** Say "the coffee is always with 80 ml of milk 3.2%" once; it is saved as a food
+  rule (not as a coffee) and every later coffee is logged that way. `svarog fuel-rules` lists or removes rules.
+- **Only what you ate.** "Bought 2 kg of chicken, grilled 200 g of it", "ate a quarter of the pot", "no oil in
+  any of these", or "3 eggs, no wait, 2" are logged as eaten.
+- **Sanity checks.** Answers that look like per-100 g values are scaled to the stated amount, and you review
+  every result before it is saved.
+
+Meal parsing is measured by a paid eval suite of 45 real-world cases (`tests/fuel_evals/`): meal-time F1 rose
+from 0.76 to 1.00 and calorie-weighted F1 from 0.62 to about 0.9 with these changes, at about $0.02 per run.
+
 ## Everyday controls
 
 | Key | Action |

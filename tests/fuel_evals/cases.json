@@ -1,0 +1,1112 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "terse-eggs-banana",
+   "input": "2 boiled eggs and a banana at 8am",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:00",
+     "items": [
+      [
+       "boiled eggs",
+       156
+      ],
+      [
+       "banana",
+       105
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oats-milk",
+   "input": "oatmeal 60 g dry with 200 ml skim milk at 7:45",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "07:45",
+     "items": [
+      [
+       "oats|oatmeal|porridge oats",
+       227
+      ],
+      [
+       "skim milk",
+       68
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fast-food-dinner",
+   "input": "big mac and medium fries for dinner",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "19:00",
+     "items": [
+      [
+       "big mac",
+       590
+      ],
+      [
+       "fries",
+       320
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lunch-weighed",
+   "input": "150 g grilled chicken breast, 200 g boiled potatoes for lunch",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "13:00",
+     "items": [
+      [
+       "chicken breast",
+       248
+      ],
+      [
+       "potatoes",
+       174
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "user-day",
+   "input": "at 10 am 2 scrambled eggs with 100 g of tomatoes, at 11 a snickers, and I drank a coffee with 80 g of 3.2% milk 3 times at 10, 15 and 18:00",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "10:00",
+     "items": [
+      [
+       "scrambled eggs",
+       182
+      ],
+      [
+       "tomatoes",
+       18
+      ]
+     ]
+    },
+    {
+     "time": "10:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       50
+      ]
+     ]
+    },
+    {
+     "time": "11:00",
+     "items": [
+      [
+       "snickers",
+       250
+      ]
+     ]
+    },
+    {
+     "time": "15:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       50
+      ]
+     ]
+    },
+    {
+     "time": "18:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       50
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "two-coffees-two-times",
+   "input": "had 2 coffees today, at 9 and at 14, each with 50 ml milk 3.2%",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       31
+      ]
+     ]
+    },
+    {
+     "time": "14:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       31
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rule-only",
+   "input": "the coffee is always with 80 ml of milk 3.2%",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [],
+   "rule_only": true
+  },
+  {
+   "id": "rule-then-coffees",
+   "input": "the coffee is always with 80 ml of milk 3.2%\n\ncoffee at 9, another coffee at 14",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       50
+      ]
+     ]
+    },
+    {
+     "time": "14:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       50
+      ]
+     ]
+    }
+   ],
+   "not_logged": [
+    "always"
+   ]
+  },
+  {
+   "id": "stored-rule-coffee",
+   "input": "a coffee at 9",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ],
+      [
+       "milk",
+       50
+      ]
+     ]
+    }
+   ],
+   "stored_rules": [
+    [
+     "coffee",
+     "coffee with 80 ml of milk 3.2%"
+    ]
+   ]
+  },
+  {
+   "id": "recipe-rule-shake",
+   "input": "the protein shake is 250 ml of milk 3.2% and 1 scoop (30 g) of whey\n\nprotein shake at 18:00",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "18:00",
+     "items": [
+      [
+       "milk",
+       155
+      ],
+      [
+       "whey",
+       120
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "no-oil-all",
+   "input": "no oil or butter in any of these: 2 fried eggs at 8, then 150 g stir-fried chicken breast with 100 g broccoli at 13",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:00",
+     "items": [
+      [
+       "eggs",
+       156
+      ]
+     ]
+    },
+    {
+     "time": "13:00",
+     "items": [
+      [
+       "chicken breast",
+       248
+      ],
+      [
+       "broccoli",
+       35
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bought-vs-ate",
+   "input": "bought 2 kg of chicken breast today, grilled 200 g of it and ate it at 19",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "19:00",
+     "items": [
+      [
+       "chicken breast",
+       330
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "soup-batch-share",
+   "input": "made a soup: 500 g chicken breast, 300 g potatoes, 200 g carrots, 2 l water. I ate a quarter of the pot at 13:00",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "13:00",
+     "items": [
+      [
+       "chicken breast",
+       150
+      ],
+      [
+       "potatoes",
+       58
+      ],
+      [
+       "carrots",
+       21
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pizza-share",
+   "input": "a large pepperoni pizza, 8 slices, I ate 3 of them at 19:30",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "19:30",
+     "items": [
+      [
+       "pepperoni pizza",
+       900
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drinks-day",
+   "input": "today: a can of coke at 12, another at 16, and a pint of lager at 21",
+   "now": "2026-11-28T22:00",
+   "truth_meals": [
+    {
+     "time": "12:00",
+     "items": [
+      [
+       "coke|coca-cola|cola",
+       139
+      ]
+     ]
+    },
+    {
+     "time": "16:00",
+     "items": [
+      [
+       "coke|coca-cola|cola",
+       139
+      ]
+     ]
+    },
+    {
+     "time": "21:00",
+     "items": [
+      [
+       "lager",
+       244
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "untimed-day-list",
+   "input": "breakfast: 2 boiled eggs\nlunch: 150 g cooked rice and 120 g chicken breast\ndinner: 150 g salmon with 200 g boiled potatoes",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:00",
+     "items": [
+      [
+       "eggs",
+       156
+      ]
+     ]
+    },
+    {
+     "time": "13:00",
+     "items": [
+      [
+       "rice",
+       195
+      ],
+      [
+       "chicken breast",
+       198
+      ]
+     ]
+    },
+    {
+     "time": "19:00",
+     "items": [
+      [
+       "salmon",
+       309
+      ],
+      [
+       "potatoes",
+       174
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "untimed-snack-now",
+   "input": "a banana and an apple",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "20:00",
+     "items": [
+      [
+       "banana",
+       105
+      ],
+      [
+       "apple",
+       95
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "half-past",
+   "input": "half past 7 this morning: 2 slices of whole wheat toast with 10 g butter",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "07:30",
+     "items": [
+      [
+       "toast",
+       138
+      ],
+      [
+       "butter",
+       72
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "quarter-to",
+   "input": "quarter to 7 I had a banana and a cup of plain nonfat greek yogurt",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "18:45",
+     "items": [
+      [
+       "banana",
+       105
+      ],
+      [
+       "greek yogurt",
+       134
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "noon",
+   "input": "at noon a medium apple",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "12:00",
+     "items": [
+      [
+       "apple",
+       95
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "last-night-drinks",
+   "input": "2 x 330 ml bottles of beer and a 150 ml glass of red wine last night around 10pm",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "22:00",
+     "date": "2026-11-27",
+     "items": [
+      [
+       "beer",
+       284
+      ],
+      [
+       "red wine",
+       128
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gym-shake",
+   "input": "pwo shake 2 scoops whey + 1 banana at 18:00",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "18:00",
+     "items": [
+      [
+       "whey",
+       240
+      ],
+      [
+       "banana",
+       105
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mfp-paste",
+   "input": "Breakfast\nEggs, scrambled - 2 large - 182 cal\nCoffee, brewed - 1 cup - 2 cal\nLunch\nChicken breast, grilled - 6 oz - 281 cal",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:00",
+     "items": [
+      [
+       "eggs",
+       182
+      ],
+      [
+       "coffee",
+       2
+      ]
+     ]
+    },
+    {
+     "time": "13:00",
+     "items": [
+      [
+       "chicken breast",
+       281
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "self-correction",
+   "input": "had 3 boiled eggs for breakfast, no wait, 2",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:00",
+     "items": [
+      [
+       "boiled eggs",
+       156
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vague-portions",
+   "input": "a handful of almonds and a bowl of oatmeal at 10",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "10:00",
+     "items": [
+      [
+       "almonds",
+       162
+      ],
+      [
+       "oatmeal",
+       166
+      ]
+     ]
+    }
+   ],
+   "kcal_tolerance": 0.3
+  },
+  {
+   "id": "kids-sandwich",
+   "input": "I had half of my kid's pb&j sandwich at 16",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "16:00",
+     "items": [
+      [
+       "pb&j sandwich",
+       152
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "imperial-dinner",
+   "input": "8 oz ribeye and a cup of mashed potatoes at 19",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "19:00",
+     "items": [
+      [
+       "ribeye",
+       660
+      ],
+      [
+       "mashed potatoes",
+       237
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "porridge-honey",
+   "input": "this morning around 7 I had porridge, about a cup, with a teaspoon of honey",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "07:00",
+     "items": [
+      [
+       "porridge",
+       166
+      ],
+      [
+       "honey",
+       21
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "german",
+   "input": "heute Morgen um 8 ein Apfel und 200 g Naturjoghurt",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:00",
+     "items": [
+      [
+       "apple|apfel",
+       95
+      ],
+      [
+       "yogurt|joghurt|naturjoghurt",
+       122
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spanish",
+   "input": "a las 14 comí 200 g de arroz cocido y 150 g de pollo a la plancha",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "14:00",
+     "items": [
+      [
+       "rice|arroz",
+       260
+      ],
+      [
+       "chicken|pollo",
+       248
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "russian",
+   "input": "в 9 утра 2 яйца всмятку и кофе с 50 мл молока",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "eggs|egg|яйца|яйцо",
+       156
+      ],
+      [
+       "coffee|кофе",
+       2
+      ],
+      [
+       "milk|молоко|молока",
+       31
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ukrainian",
+   "input": "на обід о 13 200 г вареної гречки і 150 г курячої грудки",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "13:00",
+     "items": [
+      [
+       "buckwheat|гречка|гречки",
+       184
+      ],
+      [
+       "chicken breast|chicken|куряча грудка|курячої грудки|грудка",
+       248
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "supplements",
+   "input": "vitamin d3 5000 IU and omega 3 1000 mg at 9",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "vitamin d3",
+       0
+      ],
+      [
+       "omega-3",
+       9
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "water-not-logged",
+   "input": "drank 2 liters of water and a black coffee at 9",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pelmeni",
+   "input": "pelmeni with pork and beef, about 300 g, at 20:00",
+   "now": "2026-11-28T21:00",
+   "truth_meals": [
+    {
+     "time": "20:00",
+     "items": [
+      [
+       "pelmeni",
+       750
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cottage-bowl",
+   "input": "250 g cottage cheese 5% with 150 ml kefir 2% and 1 scoop (30 g) whey at 17:30",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "17:30",
+     "items": [
+      [
+       "cottage cheese",
+       303
+      ],
+      [
+       "kefir",
+       77
+      ],
+      [
+       "whey",
+       120
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kefir-large",
+   "input": "800 ml of kefir 2% and 200 g blackberries at 23:30",
+   "now": "2026-11-28T23:45",
+   "truth_meals": [
+    {
+     "time": "23:30",
+     "items": [
+      [
+       "kefir",
+       408
+      ],
+      [
+       "blackberries",
+       86
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "starbucks",
+   "input": "grande caffe latte with 2% milk this morning at 9",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "latte",
+       190
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "emoji-timeline",
+   "input": "☕️ 7:00, 🥐 8:30, 🍎 15:00",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "07:00",
+     "items": [
+      [
+       "coffee",
+       2
+      ]
+     ]
+    },
+    {
+     "time": "08:30",
+     "items": [
+      [
+       "croissant",
+       231
+      ]
+     ]
+    },
+    {
+     "time": "15:00",
+     "items": [
+      [
+       "apple",
+       95
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "photo-exif-lunch",
+   "input": "",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "12:30",
+     "items": [
+      [
+       "cauliflower",
+       19
+      ],
+      [
+       "steak",
+       320
+      ],
+      [
+       "chicken",
+       104
+      ]
+     ]
+    }
+   ],
+   "images": [
+    {
+     "file": "photo-exif-lunch-1.jpg",
+     "taken_at": "2026-11-28T12:30"
+    }
+   ],
+   "kcal_tolerance": 0.4
+  },
+  {
+   "id": "photo-exif-breakfast",
+   "input": "",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:10",
+     "items": [
+      [
+       "eggs",
+       53
+      ],
+      [
+       "berries",
+       29
+      ],
+      [
+       "bacon",
+       38
+      ],
+      [
+       "yam",
+       86
+      ]
+     ]
+    }
+   ],
+   "images": [
+    {
+     "file": "photo-exif-breakfast-1.jpg",
+     "taken_at": "2026-11-28T08:10"
+    }
+   ],
+   "kcal_tolerance": 0.4
+  },
+  {
+   "id": "photo-two-meals",
+   "input": "eggs with berries and yam, then steak and chicken with cauliflower",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "08:10",
+     "items": [
+      [
+       "eggs",
+       53
+      ],
+      [
+       "berries",
+       29
+      ],
+      [
+       "bacon",
+       38
+      ],
+      [
+       "yam",
+       86
+      ]
+     ]
+    },
+    {
+     "time": "13:05",
+     "items": [
+      [
+       "cauliflower",
+       19
+      ],
+      [
+       "steak",
+       320
+      ],
+      [
+       "chicken",
+       104
+      ]
+     ]
+    }
+   ],
+   "images": [
+    {
+     "file": "photo-two-meals-1.jpg",
+     "taken_at": "2026-11-28T08:10"
+    },
+    {
+     "file": "photo-two-meals-2.jpg",
+     "taken_at": "2026-11-28T13:05"
+    }
+   ],
+   "kcal_tolerance": 0.4
+  },
+  {
+   "id": "photo-text-time-wins",
+   "input": "had this at 11 am",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "11:00",
+     "items": [
+      [
+       "honeydew melons",
+       38
+      ],
+      [
+       "potatoes",
+       68
+      ],
+      [
+       "bacon",
+       141
+      ]
+     ]
+    }
+   ],
+   "images": [
+    {
+     "file": "photo-text-time-wins-1.jpg",
+     "taken_at": "2026-11-28T12:40"
+    }
+   ],
+   "kcal_tolerance": 0.4
+  },
+  {
+   "id": "photo-grapes-almonds",
+   "input": "",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "16:00",
+     "items": [
+      [
+       "grapes",
+       56
+      ],
+      [
+       "almonds",
+       462
+      ]
+     ]
+    }
+   ],
+   "images": [
+    {
+     "file": "photo-grapes-almonds-1.jpg",
+     "taken_at": "2026-11-28T16:00"
+    }
+   ],
+   "kcal_tolerance": 0.4
+  },
+  {
+   "id": "photo-scrambled-no-oil",
+   "input": "no oil",
+   "now": "2026-11-28T20:00",
+   "truth_meals": [
+    {
+     "time": "09:00",
+     "items": [
+      [
+       "broccoli",
+       17
+      ],
+      [
+       "scrambled eggs",
+       172
+      ]
+     ]
+    }
+   ],
+   "images": [
+    {
+     "file": "photo-scrambled-no-oil-1.jpg",
+     "taken_at": "2026-11-28T09:00"
+    }
+   ],
+   "kcal_tolerance": 0.4
+  }
+ ]
+}

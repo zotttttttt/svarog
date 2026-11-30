@@ -217,6 +217,12 @@ impl Store {
             CREATE INDEX IF NOT EXISTS fuel_entries_created_at
                 ON fuel_entries(created_at);
 
+            CREATE TABLE IF NOT EXISTS fuel_definitions (
+                name TEXT PRIMARY KEY,
+                definition TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS water_adjustments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 local_date TEXT NOT NULL,
@@ -616,6 +622,35 @@ impl Store {
         let rows = stmt.query_map(params![start, end, limit], fuel_entry_from_row)?;
         rows.collect::<rusqlite::Result<Vec<_>>>()
             .context("loading fuel entries")
+    }
+
+    /// Saves standing food rules ("coffee" = "coffee with 80 ml of milk 3.2%"), replacing a rule
+    /// with the same name. Only the rule text is stored, never past meals.
+    pub fn save_fuel_definitions(&self, definitions: &[(String, String)]) -> Result<()> {
+        let now = Utc::now().to_rfc3339();
+        for (name, definition) in definitions {
+            self.conn.execute(
+                "INSERT INTO fuel_definitions (name, definition, updated_at) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(name) DO UPDATE SET definition = excluded.definition, updated_at = excluded.updated_at",
+                params![name, definition, now],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn fuel_definitions(&self) -> Result<Vec<(String, String)>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT name, definition FROM fuel_definitions ORDER BY name")?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    pub fn delete_fuel_definition(&self, name: &str) -> Result<bool> {
+        Ok(self.conn.execute(
+            "DELETE FROM fuel_definitions WHERE name = ?1",
+            [name.trim().to_lowercase()],
+        )? > 0)
     }
 
     pub fn delete_fuel_entry(&self, id: i64) -> Result<bool> {
@@ -2110,6 +2145,29 @@ fn side_from_str(side: Option<String>) -> Option<RecommendationSide> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn fuel_definitions_are_saved_replaced_and_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(&dir.path().join("rules.sqlite3")).unwrap();
+        store
+            .save_fuel_definitions(&[("coffee".into(), "coffee with 50 ml of milk".into())])
+            .unwrap();
+        store
+            .save_fuel_definitions(&[("coffee".into(), "coffee with 80 ml of milk 3.2%".into())])
+            .unwrap();
+        assert_eq!(
+            store.fuel_definitions().unwrap(),
+            vec![(
+                "coffee".to_string(),
+                "coffee with 80 ml of milk 3.2%".to_string()
+            )]
+        );
+        assert!(store.delete_fuel_definition("Coffee").unwrap());
+        assert!(!store.delete_fuel_definition("coffee").unwrap());
+        assert!(store.fuel_definitions().unwrap().is_empty());
+    }
+
     use super::*;
     use tempfile::tempdir;
 

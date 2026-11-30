@@ -87,6 +87,19 @@ enum Command {
         #[command(subcommand)]
         command: ExerciseCommand,
     },
+    /// List or remove saved food rules ("the coffee is always with 80 ml of milk").
+    FuelRules {
+        #[command(subcommand)]
+        command: FuelRuleCommand,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum FuelRuleCommand {
+    /// List saved food rules.
+    List,
+    /// Remove one rule by its name (for example "coffee").
+    Remove { name: String },
 }
 
 #[derive(Debug, Subcommand)]
@@ -173,6 +186,7 @@ pub async fn run() -> Result<()> {
         Some(Command::Skip) => action(&env, SetStatus::Skipped),
         Some(Command::Pain) => action(&env, SetStatus::Pain),
         Some(Command::Exercises { command }) => exercises(&env, command),
+        Some(Command::FuelRules { command }) => fuel_rules(&env, command),
     }
 }
 
@@ -952,6 +966,29 @@ pub fn tui_action_remove_exercise(env: &RuntimeEnv) -> Result<()> {
     }
     store.exclude_exercise(&rec.movement_id)?;
     daemon::regenerate_queue_best_effort(env);
+    Ok(())
+}
+
+fn fuel_rules(env: &RuntimeEnv, command: FuelRuleCommand) -> Result<()> {
+    let store = Store::open(&env.paths.database_file)?;
+    match command {
+        FuelRuleCommand::List => {
+            let rules = store.fuel_definitions()?;
+            if rules.is_empty() {
+                println!("No food rules saved.");
+            }
+            for (_, definition) in rules {
+                println!("{definition}");
+            }
+        }
+        FuelRuleCommand::Remove { name } => {
+            if store.delete_fuel_definition(&name)? {
+                println!("removed {name}");
+            } else {
+                bail!("no food rule named: {name}");
+            }
+        }
+    }
     Ok(())
 }
 
