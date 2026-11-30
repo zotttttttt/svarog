@@ -51,8 +51,10 @@ jobs:
       - name: Run fuel evals
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
-            echo "::notice::OPENAI_API_KEY is not set for this repository or event; fuel evals skipped"
-            exit 0
+            # Meal tracking changed, so the evals must run; a skip would report success
+            # without measuring anything.
+            echo "::error::OPENAI_API_KEY is not available to this run; the fuel evals cannot run"
+            exit 1
           fi
           cargo test --locked fuel_evals -- --ignored --nocapture
       - name: Upload report

@@ -104,8 +104,8 @@ Meal tracking (`src/fuel.rs`, `prompts/fuel_*.j2`) has paid OpenAI evals in
 `tests/fuel_evals/` (see its README). Run them with
 `OPENAI_API_KEY=… cargo test fuel_evals -- --ignored --nocapture`; a run stops
 sending at $0.45 and costs about $0.02. CI runs them only when a pull request
-touches meal tracking (`scripts/fuel_eval_needed.py`) and the repository has an
-`OPENAI_API_KEY` secret.
+touches meal tracking (`scripts/fuel_eval_needed.py`); the job needs the
+`OPENAI_API_KEY` repository secret and fails without it.
 
 Keep changes focused, add tests for behavior changes, and update the README
 when a command, platform requirement, privacy behavior, or data flow changes.
