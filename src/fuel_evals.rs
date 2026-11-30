@@ -38,7 +38,6 @@ struct Case {
     images: Vec<CaseImage>,
     /// Saved food rules in place before the input is parsed.
     #[serde(default)]
-    #[allow(dead_code)] // read once saved rules exist
     stored_rules: Vec<(String, String)>,
     #[serde(default)]
     rule_only: bool,
@@ -339,6 +338,7 @@ fn run_case(case: &Case) -> Result<CaseRun> {
     let root = tempdir()?;
     let paths = Paths::from_root(root.path().join("svarog"));
     let store = Store::open(&root.path().join("eval.sqlite3"))?;
+    store.save_fuel_definitions(&case.stored_rules)?;
     let config = eval_config();
     let now_naive = NaiveDateTime::parse_from_str(&case.now, "%Y-%m-%dT%H:%M")?;
     let now = Local

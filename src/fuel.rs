@@ -40,6 +40,9 @@ const MIN_IMAGE_TIMEOUT_MS: u64 = 180_000;
 #[derive(Debug, Clone)]
 pub struct FuelParseOutcome {
     pub events: Vec<TimedFuelEvent>,
+    /// Standing food rules found in the message ("the coffee is always with 80 ml of milk"),
+    /// saved together with the meals.
+    pub definitions: Vec<(String, String)>,
     pub inferred_yesterday: bool,
     pub provider: &'static str,
     pub model: &'static str,
@@ -76,6 +79,116 @@ struct FuelPromptContext<'a> {
     unit_system: UnitSystem,
     local_now: String,
     timezone: String,
+    /// The user's food rules (name and meaning); never past meals.
+    definitions: Vec<FuelDefinitionContext>,
+}
+
+#[derive(Serialize)]
+struct FuelDefinitionContext {
+    name: String,
+    definition: String,
+}
+
+const DEFINITION_ARTICLES: [&str; 4] = ["the ", "my ", "a ", "an "];
+const DEFINITION_VERBS: [&str; 6] = [
+    " is made with ",
+    " is made of ",
+    " consists of ",
+    " means ",
+    " is ",
+    " are ",
+];
+const PORTION_WORDS: [&str; 18] = [
+    "g", "gr", "kg", "ml", "l", "oz", "lb", "kcal", "cal", "grams", "cup", "cups", "tbsp", "tsp",
+    "of", "about", "around", "and",
+];
+
+fn strip_article(name: &str) -> &str {
+    DEFINITION_ARTICLES
+        .iter()
+        .find_map(|article| name.strip_prefix(article))
+        .unwrap_or(name)
+}
+
+fn valid_rule_name(name: &str) -> bool {
+    let words = name.split_whitespace().count();
+    (1..=4).contains(&words) && name.chars().count() <= 40 && name.chars().any(char::is_alphabetic)
+}
+
+fn rule_text(name: &str, body: &str) -> String {
+    let body = body.trim().trim_end_matches(['.', '!']);
+    let lower = body.to_lowercase();
+    if ["with ", "without ", "no ", "in ", "made "]
+        .iter()
+        .any(|p| lower.starts_with(p))
+    {
+        format!("{name} {body}")
+    } else {
+        format!("{name}: {body}")
+    }
+}
+
+/// A standing food rule in one line, as (name, definition): "the coffee is always with 80 ml
+/// of milk", "I always take my coffee with 2 sugars", "my protein shake is 300 ml milk and 1
+/// scoop whey". Not portions eaten now ("the soup is 400 g").
+fn definition_in(line: &str) -> Option<(String, String)> {
+    let lower = line.trim().trim_end_matches(['.', '!']).to_lowercase();
+    for verb in [" is always ", " are always "] {
+        if let Some(index) = lower.find(verb) {
+            let name = strip_article(lower[..index].trim()).to_string();
+            let body = lower[index + verb.len()..].trim();
+            return (valid_rule_name(&name) && !body.is_empty())
+                .then(|| (name.clone(), rule_text(&name, body)));
+        }
+    }
+    if let Some(rest) = lower.strip_prefix("i always ") {
+        let rest = ["have ", "take ", "drink ", "eat ", "make "]
+            .iter()
+            .find_map(|verb| rest.strip_prefix(verb))?;
+        let rest = rest
+            .strip_prefix("my ")
+            .or_else(|| rest.strip_prefix("the "))
+            .unwrap_or(rest);
+        let index = rest.find(" with ")?;
+        let name = rest[..index].trim().to_string();
+        return valid_rule_name(&name).then(|| (name.clone(), rule_text(&name, &rest[index..])));
+    }
+    if lower.starts_with("the ") || lower.starts_with("my ") {
+        let (index, verb) = DEFINITION_VERBS
+            .iter()
+            .filter_map(|verb| lower.find(verb).map(|i| (i, *verb)))
+            .min()?;
+        let name = strip_article(lower[..index].trim()).to_string();
+        let body = lower[index + verb.len()..].trim();
+        let starts_with_amount = body.starts_with(|c: char| c.is_ascii_digit())
+            || ["a ", "an ", "one ", "two "]
+                .iter()
+                .any(|p| body.starts_with(p));
+        let names_food = body
+            .split(|c: char| !c.is_alphabetic())
+            .any(|w| w.chars().count() > 1 && !PORTION_WORDS.contains(&w));
+        return (valid_rule_name(&name) && starts_with_amount && names_food)
+            .then(|| (name.clone(), rule_text(&name, body)));
+    }
+    None
+}
+
+/// Splits standing food rules out of a message: (rules, the text left to parse).
+pub(crate) fn extract_definitions(text: &str) -> (Vec<(String, String)>, String) {
+    let mut definitions = Vec::new();
+    let mut kept = Vec::new();
+    for line in text.lines() {
+        let mut kept_parts = Vec::new();
+        for part in line.split(". ") {
+            match definition_in(part) {
+                Some(definition) => definitions.push(definition),
+                None => kept_parts.push(part),
+            }
+        }
+        kept.push(kept_parts.join(". "));
+    }
+    let rest = kept.join("\n");
+    (definitions, rest.trim().to_string())
 }
 
 fn parse_fuel_at(
@@ -86,9 +199,25 @@ fn parse_fuel_at(
     cancel: Arc<AtomicBool>,
     now: DateTime<Local>,
 ) -> Result<FuelParseOutcome> {
-    let input = input.trim();
+    let (definitions, rest) = extract_definitions(input.trim());
+    let input = rest.trim();
+    if input.is_empty() && !definitions.is_empty() {
+        // Only rules ("the coffee is always with 80 ml of milk"): nothing was eaten.
+        return Ok(FuelParseOutcome {
+            events: Vec::new(),
+            definitions,
+            inferred_yesterday: false,
+            provider: "rules",
+            model: "none",
+        });
+    }
     if input.is_empty() {
         bail!("describe a meal or drink first");
+    }
+    let mut known = store.fuel_definitions().unwrap_or_default();
+    for (name, definition) in &definitions {
+        known.retain(|(saved, _)| saved != name);
+        known.push((name.clone(), definition.clone()));
     }
     if input.chars().count() > MAX_FUEL_INPUT_CHARS {
         bail!("meal or drink description is limited to {MAX_FUEL_INPUT_CHARS} characters");
@@ -98,6 +227,10 @@ fn parse_fuel_at(
         unit_system: config.profile.unit_system,
         local_now: now.to_rfc3339(),
         timezone: now.format("%Z").to_string(),
+        definitions: known
+            .into_iter()
+            .map(|(name, definition)| FuelDefinitionContext { name, definition })
+            .collect(),
     };
     let prompt = PromptRenderer::new(&paths.config_dir).fuel_entry(&context)?;
     let schema = fuel_schema();
@@ -132,6 +265,7 @@ fn parse_fuel_at(
     let (events, inferred_yesterday) = resolve_timeline_at(timeline, now)?;
     Ok(FuelParseOutcome {
         events,
+        definitions,
         inferred_yesterday,
         provider,
         model: FUEL_MODEL,
@@ -1269,12 +1403,49 @@ fi
             unit_system: UnitSystem::Metric,
             local_now: "2026-08-16T01:00:00+04:00".into(),
             timezone: "+04".into(),
+            definitions: vec![FuelDefinitionContext {
+                name: "coffee".into(),
+                definition: "coffee with 80 ml of milk 3.2%".into(),
+            }],
         })
         .unwrap();
-        assert_eq!(value.as_object().unwrap().len(), 4);
+        assert_eq!(value.as_object().unwrap().len(), 5);
         assert_eq!(value["input"], "oatmeal");
         assert_eq!(value["local_now"], "2026-08-16T01:00:00+04:00");
         assert!(value.get("recent_entries").is_none());
+        // Saved food rules are only their own text, never past meals.
+        let rule = value["definitions"][0].as_object().unwrap();
+        assert_eq!(rule.len(), 2);
+        assert_eq!(rule["definition"], "coffee with 80 ml of milk 3.2%");
+    }
+
+    #[test]
+    fn standing_food_rules_are_split_out_of_the_message() {
+        let (rules, rest) = extract_definitions(
+            "2 eggs at 8\nthe coffee is always with 80 ml of milk 3.2%\n\
+             the protein shake is 250 ml of milk 3.2% and 1 scoop whey",
+        );
+        assert_eq!(
+            rules,
+            vec![
+                (
+                    "coffee".to_string(),
+                    "coffee with 80 ml of milk 3.2%".to_string()
+                ),
+                (
+                    "protein shake".to_string(),
+                    "protein shake: 250 ml of milk 3.2% and 1 scoop whey".to_string()
+                ),
+            ]
+        );
+        assert_eq!(rest, "2 eggs at 8");
+        assert_eq!(
+            extract_definitions("I always take my coffee with 2 sugars").0,
+            vec![("coffee".to_string(), "coffee with 2 sugars".to_string())]
+        );
+        // A portion eaten now is not a rule.
+        assert!(extract_definitions("the soup is 400 g").0.is_empty());
+        assert!(extract_definitions("my lunch was a sandwich").0.is_empty());
     }
 
     fn timeline(date: Option<&str>, times: &[Option<&str>]) -> FuelTimelineParseResult {

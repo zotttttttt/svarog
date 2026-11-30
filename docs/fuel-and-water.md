@@ -17,12 +17,24 @@ sodium, and potassium. The Local recommender disables meal submission because
 it does not parse natural-language food descriptions.
 
 Natural-language dates are supported. Without a date, meals default to today.
-An all-future multi-meal timeline entered before 04:00 local time is inferred as
-yesterday.
+Meal words without a clock time get that meal's usual time (breakfast 08:00,
+brunch 11:00, lunch 13:00, snack 16:00, dinner 19:00). An all-future
+multi-meal timeline entered before 04:00 local time is inferred as yesterday.
 
-Only the current description, local date and time, timezone, and unit-system
-preference are sent when you explicitly submit a meal. Previous fuel entries
-are never included. See [Data and privacy](data-and-privacy.md) for the broader
+### Food rules
+
+A line that says what a food always is, rather than what you ate, is saved as a
+food rule instead of being logged: "the coffee is always with 80 ml of milk
+3.2%", "I always take my coffee with 2 sugars", "my protein shake is 300 ml
+milk and 1 scoop whey". The review screen shows the rules it found; they are
+saved with the meals when you press Enter. Later meals that mention the food are
+logged as the rule says, so "2 coffees at 9 and 14" becomes two coffees with
+80 ml of milk each. List or remove rules with `svarog fuel-rules list` and
+`svarog fuel-rules remove coffee`.
+
+Only the current description, local date and time, timezone, unit-system
+preference, and your saved food rules (their text only) are sent when you
+explicitly submit a meal. Previous fuel entries are never included. See [Data and privacy](data-and-privacy.md) for the broader
 recommender data flow.
 
 ## Meals from photos

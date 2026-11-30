@@ -1353,9 +1353,26 @@ fn handle_add_fuel_key(
             KeyCode::Home => state.scroll = 0,
             KeyCode::End => state.scroll = usize::MAX,
             KeyCode::Enter => {
-                let result =
-                    store.save_fuel_batch(&outcome.events, outcome.provider, outcome.model);
+                let rules = store.save_fuel_definitions(&outcome.definitions);
+                let result = match rules {
+                    Err(error) => Err(error),
+                    Ok(()) if outcome.events.is_empty() => Ok(Vec::new()),
+                    Ok(()) => {
+                        store.save_fuel_batch(&outcome.events, outcome.provider, outcome.model)
+                    }
+                };
                 match result {
+                    Ok(ids) if ids.is_empty() => {
+                        let rule_count = outcome.definitions.len();
+                        state.parsed = None;
+                        state.input.clear();
+                        state.cursor = 0;
+                        state.images.clear();
+                        state.feedback = Some(format!(
+                            "✓ {rule_count} food {} saved",
+                            if rule_count == 1 { "rule" } else { "rules" }
+                        ));
+                    }
                     Ok(ids) => {
                         let meal_count = ids.len();
                         state.parsed = None;
@@ -1863,6 +1880,16 @@ fn fuel_review_lines(
             width,
             muted(),
         ));
+        lines.push(Line::from(""));
+    }
+    for (_, definition) in &outcome.definitions {
+        lines.extend(wrapped_styled_lines(
+            &format!("Saved rule: {definition} (applies to future entries; `svarog fuel-rules` lists them)"),
+            width,
+            muted(),
+        ));
+    }
+    if !outcome.definitions.is_empty() {
         lines.push(Line::from(""));
     }
     let today = Local::now().date_naive();
@@ -7326,6 +7353,7 @@ mod tests {
                     parsed,
                 },
             ],
+            definitions: Vec::new(),
             inferred_yesterday: false,
             provider: "codex",
             model: fuel::FUEL_MODEL,
@@ -7393,6 +7421,7 @@ mod tests {
                 source_text: "meal".into(),
                 parsed,
             }],
+            definitions: Vec::new(),
             inferred_yesterday: false,
             provider: "codex",
             model: fuel::FUEL_MODEL,
@@ -7414,6 +7443,7 @@ mod tests {
         assert!(last.iter().all(|line| line.width() <= 24));
 
         let inferred = FuelParseOutcome {
+            definitions: Vec::new(),
             inferred_yesterday: true,
             ..outcome
         };
