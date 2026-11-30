@@ -30,7 +30,7 @@
      "time": "07:45",
      "items": [
       [
-       "oats",
+       "oats|oatmeal|porridge oats",
        227
       ],
       [
@@ -365,7 +365,7 @@
      "time": "12:00",
      "items": [
       [
-       "coke",
+       "coke|coca-cola|cola",
        139
       ]
      ]
@@ -374,7 +374,7 @@
      "time": "16:00",
      "items": [
       [
-       "coke",
+       "coke|coca-cola|cola",
        139
       ]
      ]
