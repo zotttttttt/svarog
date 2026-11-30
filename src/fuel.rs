@@ -199,6 +199,20 @@ fn parse_fuel_at(
     cancel: Arc<AtomicBool>,
     now: DateTime<Local>,
 ) -> Result<FuelParseOutcome> {
+    parse_fuel_with_rules_at(store, config, paths, input, &[], cancel, now)
+}
+
+/// Parses `input`; `extra_rules` are rules found elsewhere in the message (a photo note) that
+/// apply too but are reported by the caller.
+fn parse_fuel_with_rules_at(
+    store: &Store,
+    config: &Config,
+    paths: &Paths,
+    input: &str,
+    extra_rules: &[(String, String)],
+    cancel: Arc<AtomicBool>,
+    now: DateTime<Local>,
+) -> Result<FuelParseOutcome> {
     let (definitions, rest) = extract_definitions(input.trim());
     let input = rest.trim();
     if input.is_empty() && !definitions.is_empty() {
@@ -215,7 +229,7 @@ fn parse_fuel_at(
         bail!("describe a meal or drink first");
     }
     let mut known = store.fuel_definitions().unwrap_or_default();
-    for (name, definition) in &definitions {
+    for (name, definition) in definitions.iter().chain(extra_rules) {
         known.retain(|(saved, _)| saved != name);
         known.push((name.clone(), definition.clone()));
     }
@@ -295,6 +309,35 @@ struct FuelImageIngredient {
 struct FuelImagesPromptContext<'a> {
     user_note: &'a str,
     image_count: usize,
+    /// When each photo was taken ("photo 1": "2026-11-28 12:30"), from its EXIF data; null when
+    /// unknown, older than a week, or in the future.
+    photo_taken_at: Vec<Option<String>>,
+}
+
+/// A photo's own time is the meal time only when it is recent and not in the future.
+const MAX_PHOTO_TIME_AGE_DAYS: i64 = 7;
+
+/// When the photo was taken, from its EXIF `DateTimeOriginal` (else `DateTime`), as a local
+/// time. Read before re-encoding, which drops the metadata.
+fn photo_taken_at(path: &Path) -> Option<chrono::NaiveDateTime> {
+    let file = fs::File::open(path).ok()?;
+    let exif = exif::Reader::new()
+        .read_from_container(&mut std::io::BufReader::new(file))
+        .ok()?;
+    [exif::Tag::DateTimeOriginal, exif::Tag::DateTime]
+        .iter()
+        .find_map(|tag| {
+            let field = exif.get_field(*tag, exif::In::PRIMARY)?;
+            let text = field.display_value().to_string();
+            chrono::NaiveDateTime::parse_from_str(text.trim(), "%Y-%m-%d %H:%M:%S").ok()
+        })
+}
+
+fn usable_photo_time(taken: Option<chrono::NaiveDateTime>, now: DateTime<Local>) -> Option<String> {
+    let taken = taken?;
+    let age = now.naive_local() - taken;
+    (age >= chrono::Duration::minutes(-5) && age <= chrono::Duration::days(MAX_PHOTO_TIME_AGE_DAYS))
+        .then(|| taken.format("%Y-%m-%d %H:%M").to_string())
 }
 
 /// Parses a meal from text, optionally reading attached photos first. Photos are
@@ -322,7 +365,15 @@ fn parse_fuel_with_images_at(
     if images.is_empty() {
         return parse_fuel_at(store, config, paths, input, cancel, now);
     }
-    let description = describe_fuel_images(store, config, paths, input, images, cancel.clone())?;
+    // Rules in the note ("the coffee is always with 80 ml of milk") apply to the photos' meals
+    // and are saved with them; the rest of the note goes to the photo reader.
+    let (note_definitions, note) = extract_definitions(input.trim());
+    let taken: Vec<Option<String>> = images
+        .iter()
+        .map(|path| usable_photo_time(photo_taken_at(path), now))
+        .collect();
+    let description =
+        describe_fuel_images(store, config, paths, &note, images, &taken, cancel.clone())?;
     if cancel.load(Ordering::Acquire) {
         bail!("meal parsing was cancelled");
     }
@@ -330,7 +381,17 @@ fn parse_fuel_with_images_at(
     // applied to the grams and date or time words are kept per meal, so it is
     // not passed on again where "ate half" would be applied twice.
     let synthetic = synthetic_fuel_input(&description)?;
-    parse_fuel_at(store, config, paths, &synthetic, cancel, now)
+    let mut outcome = parse_fuel_with_rules_at(
+        store,
+        config,
+        paths,
+        &synthetic,
+        &note_definitions,
+        cancel,
+        now,
+    )?;
+    outcome.definitions.extend(note_definitions);
+    Ok(outcome)
 }
 
 fn describe_fuel_images(
@@ -339,6 +400,7 @@ fn describe_fuel_images(
     paths: &Paths,
     note: &str,
     images: &[PathBuf],
+    taken: &[Option<String>],
     cancel: Arc<AtomicBool>,
 ) -> Result<FuelImageDescription> {
     if images.len() > MAX_FUEL_IMAGES {
@@ -351,6 +413,7 @@ fn describe_fuel_images(
     let context = FuelImagesPromptContext {
         user_note: note,
         image_count: images.len(),
+        photo_taken_at: taken.to_vec(),
     };
     let prompt = PromptRenderer::new(&paths.config_dir).fuel_images(&context)?;
     let schema = fuel_images_schema();
@@ -1772,3 +1835,38 @@ fi
 #[cfg(test)]
 #[path = "fuel_evals.rs"]
 mod fuel_evals;
+
+#[cfg(test)]
+mod photo_time_tests {
+    use super::*;
+
+    #[test]
+    fn photo_time_is_used_when_recent_and_not_future() {
+        let now = Local.with_ymd_and_hms(2026, 11, 28, 20, 0, 0).unwrap();
+        let at =
+            |s: &str| Some(chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap());
+        assert_eq!(
+            usable_photo_time(at("2026-11-28 12:30"), now).as_deref(),
+            Some("2026-11-28 12:30")
+        );
+        assert_eq!(
+            usable_photo_time(at("2026-11-25 19:20"), now).as_deref(),
+            Some("2026-11-25 19:20")
+        );
+        assert_eq!(usable_photo_time(at("2026-11-19 12:00"), now), None);
+        assert_eq!(usable_photo_time(at("2026-11-29 09:00"), now), None);
+        assert_eq!(usable_photo_time(None, now), None);
+    }
+
+    #[test]
+    fn exif_time_is_read_from_eval_photos() {
+        let photo = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fuel_evals/images/photo-exif-lunch-1.jpg");
+        assert_eq!(
+            photo_taken_at(&photo)
+                .map(|t| t.format("%Y-%m-%d %H:%M").to_string())
+                .as_deref(),
+            Some("2026-11-28 12:30")
+        );
+    }
+}

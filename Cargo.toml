@@ -63,6 +63,7 @@ toml = "0.8"
 unicode-width = "0.2"
 zeroize = "1"
 yaml-edit = "0.3.1"
+exif = { version = "0.6", package = "kamadak-exif" }
 
 [dev-dependencies]
 chrono-tz = "0.10"
