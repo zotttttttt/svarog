@@ -78,12 +78,13 @@ struct FuelPromptContext<'a> {
     timezone: String,
 }
 
-pub fn parse_fuel(
+fn parse_fuel_at(
     store: &Store,
     config: &Config,
     paths: &Paths,
     input: &str,
     cancel: Arc<AtomicBool>,
+    now: DateTime<Local>,
 ) -> Result<FuelParseOutcome> {
     let input = input.trim();
     if input.is_empty() {
@@ -92,7 +93,6 @@ pub fn parse_fuel(
     if input.chars().count() > MAX_FUEL_INPUT_CHARS {
         bail!("meal or drink description is limited to {MAX_FUEL_INPUT_CHARS} characters");
     }
-    let now = Local::now();
     let context = FuelPromptContext {
         input,
         unit_system: config.profile.unit_system,
@@ -173,8 +173,20 @@ pub fn parse_fuel_with_images(
     images: &[PathBuf],
     cancel: Arc<AtomicBool>,
 ) -> Result<FuelParseOutcome> {
+    parse_fuel_with_images_at(store, config, paths, input, images, cancel, Local::now())
+}
+
+fn parse_fuel_with_images_at(
+    store: &Store,
+    config: &Config,
+    paths: &Paths,
+    input: &str,
+    images: &[PathBuf],
+    cancel: Arc<AtomicBool>,
+    now: DateTime<Local>,
+) -> Result<FuelParseOutcome> {
     if images.is_empty() {
-        return parse_fuel(store, config, paths, input, cancel);
+        return parse_fuel_at(store, config, paths, input, cancel, now);
     }
     let description = describe_fuel_images(store, config, paths, input, images, cancel.clone())?;
     if cancel.load(Ordering::Acquire) {
@@ -184,7 +196,7 @@ pub fn parse_fuel_with_images(
     // applied to the grams and date or time words are kept per meal, so it is
     // not passed on again where "ate half" would be applied twice.
     let synthetic = synthetic_fuel_input(&description)?;
-    parse_fuel(store, config, paths, &synthetic, cancel)
+    parse_fuel_at(store, config, paths, &synthetic, cancel, now)
 }
 
 fn describe_fuel_images(
@@ -1585,3 +1597,7 @@ fi
             .contains("aggregate"));
     }
 }
+
+#[cfg(test)]
+#[path = "fuel_evals.rs"]
+mod fuel_evals;
