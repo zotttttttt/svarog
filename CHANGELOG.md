@@ -2,6 +2,13 @@
 
 Notable changes to Svarog are recorded here by the automated release process.
 
+## [1.0.1](https://github.com/zotttttttt/svarog/compare/v1.0.0...v1.0.1) (2026-11-30)
+
+
+### Fixes
+
+* **deps:** bump clap from 4.6.9 to 4.6.10 in the cargo-compatible group ([#103](https://github.com/zotttttttt/svarog/issues/103)) ([6325681](https://github.com/zotttttttt/svarog/commit/632568179baee8a4e9d28ed86fef302f8eff85e6))
+
 ## [1.0.0](https://github.com/zotttttttt/svarog/compare/v0.10.12...v1.0.0) (2026-11-30)
 
 
