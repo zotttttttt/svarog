@@ -1335,6 +1335,9 @@ where
     }
     let mut command = Command::new(&config.recommender.codex.command);
     command.process_group(0);
+    // Prompts are self-contained: run outside any project, so a folder's AGENTS.md or files
+    // never reach Codex (Svarog is often launched from a coding project).
+    command.current_dir(std::env::temp_dir());
     command.args(codex_args_without_output_schema(
         &config.recommender.codex.args,
     ));
