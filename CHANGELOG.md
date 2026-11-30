@@ -2,6 +2,17 @@
 
 Notable changes to Svarog are recorded here by the automated release process.
 
+## [1.0.0](https://github.com/zotttttttt/svarog/compare/v0.10.12...v1.0.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* log a whole day of food, photos at their own time, and saved food rules ([#100](https://github.com/zotttttttt/svarog/issues/100))
+
+### Features
+
+* log a whole day of food, photos at their own time, and saved food rules ([#100](https://github.com/zotttttttt/svarog/issues/100)) ([ed1a2ee](https://github.com/zotttttttt/svarog/commit/ed1a2eedefb0010c8086e03dbf228eb4b952b096))
+
 ## [0.10.12](https://github.com/zotttttttt/svarog/compare/v0.10.11...v0.10.12) (2026-11-26)
 
 
