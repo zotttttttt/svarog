@@ -2,6 +2,13 @@
 
 Notable changes to Svarog are recorded here by the automated release process.
 
+## [1.0.4](https://github.com/zotttttttt/svarog/compare/v1.0.3...v1.0.4) (2026-12-09)
+
+
+### Fixes
+
+* **deps:** update vulnerable dependencies ([#109](https://github.com/zotttttttt/svarog/issues/109)) ([1d3439f](https://github.com/zotttttttt/svarog/commit/1d3439f3fd2ac6622533a3bc367f392127a874dd))
+
 ## [1.0.3](https://github.com/zotttttttt/svarog/compare/v1.0.2...v1.0.3) (2026-12-07)
 
 
