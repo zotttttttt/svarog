@@ -2,6 +2,14 @@
 
 Notable changes to Svarog are recorded here by the automated release process.
 
+## [1.0.4](https://github.com/zotttttttt/svarog/compare/v1.0.3...v1.0.4) (2026-12-16)
+
+
+### Fixes
+
+* **deps:** bump the cargo-compatible group across 1 directory with 2 updates ([#112](https://github.com/zotttttttt/svarog/issues/112)) ([2d238e0](https://github.com/zotttttttt/svarog/commit/2d238e04180385fabbe7eb77a1308c0cf5745011))
+* **deps:** update vulnerable dependencies ([#109](https://github.com/zotttttttt/svarog/issues/109)) ([1d3439f](https://github.com/zotttttttt/svarog/commit/1d3439f3fd2ac6622533a3bc367f392127a874dd))
+
 ## [1.0.3](https://github.com/zotttttttt/svarog/compare/v1.0.2...v1.0.3) (2026-12-07)
 
 
