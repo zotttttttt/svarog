@@ -377,53 +377,6 @@ impl IncomingEvent {
     }
 }
 
-#[cfg(test)]
-mod input_validation_tests {
-    use super::*;
-
-    fn incoming() -> IncomingEvent {
-        IncomingEvent {
-            agent: Agent::Custom,
-            event: "busy".into(),
-            expected_duration_sec: Some(120),
-            duration_sec: None,
-            project: Some("svarog".into()),
-        }
-    }
-
-    #[test]
-    fn incoming_event_bounds_persisted_text_and_duration() {
-        assert!(incoming().validate().is_ok());
-        let mut invalid = incoming();
-        invalid.event = "x".repeat(65);
-        assert!(invalid.validate().is_err());
-        invalid = incoming();
-        invalid.project = Some("bad\nproject".into());
-        assert!(invalid.validate().is_err());
-        invalid = incoming();
-        invalid.expected_duration_sec = Some(86_401);
-        assert!(invalid.validate().is_err());
-    }
-
-    #[test]
-    fn codex_hook_accepts_only_bounded_known_lifecycle_events() {
-        let mut hook = LifecycleHookEvent {
-            session_id: "session-1".into(),
-            turn_id: Some("turn-1".into()),
-            cwd: "/work/svarog".into(),
-            hook_event_name: "UserPromptSubmit".into(),
-            source: None,
-            reason: None,
-        };
-        assert!(hook.validate().is_ok());
-        hook.hook_event_name = "Unknown".into();
-        assert!(hook.validate().is_err());
-        hook.hook_event_name = "Stop".into();
-        hook.cwd = "x".repeat(4097);
-        assert!(hook.validate().is_err());
-    }
-}
-
 fn validate_optional_text(name: &str, value: Option<&str>, max_bytes: usize) -> Result<()> {
     if let Some(value) = value {
         validate_text(name, value, max_bytes)?;
@@ -494,5 +447,52 @@ impl SetStatus {
             SetStatus::Pain => "pain",
             SetStatus::Started => "started",
         }
+    }
+}
+
+#[cfg(test)]
+mod input_validation_tests {
+    use super::*;
+
+    fn incoming() -> IncomingEvent {
+        IncomingEvent {
+            agent: Agent::Custom,
+            event: "busy".into(),
+            expected_duration_sec: Some(120),
+            duration_sec: None,
+            project: Some("svarog".into()),
+        }
+    }
+
+    #[test]
+    fn incoming_event_bounds_persisted_text_and_duration() {
+        assert!(incoming().validate().is_ok());
+        let mut invalid = incoming();
+        invalid.event = "x".repeat(65);
+        assert!(invalid.validate().is_err());
+        invalid = incoming();
+        invalid.project = Some("bad\nproject".into());
+        assert!(invalid.validate().is_err());
+        invalid = incoming();
+        invalid.expected_duration_sec = Some(86_401);
+        assert!(invalid.validate().is_err());
+    }
+
+    #[test]
+    fn codex_hook_accepts_only_bounded_known_lifecycle_events() {
+        let mut hook = LifecycleHookEvent {
+            session_id: "session-1".into(),
+            turn_id: Some("turn-1".into()),
+            cwd: "/work/svarog".into(),
+            hook_event_name: "UserPromptSubmit".into(),
+            source: None,
+            reason: None,
+        };
+        assert!(hook.validate().is_ok());
+        hook.hook_event_name = "Unknown".into();
+        assert!(hook.validate().is_err());
+        hook.hook_event_name = "Stop".into();
+        hook.cwd = "x".repeat(4097);
+        assert!(hook.validate().is_err());
     }
 }
