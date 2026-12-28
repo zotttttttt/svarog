@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # Branches with a PR are tested by pull_request; a push run too would double the macOS runners needed.
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
 
 permissions:
